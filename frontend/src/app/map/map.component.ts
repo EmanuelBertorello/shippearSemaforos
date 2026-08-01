@@ -3,9 +3,9 @@ import { CommonModule } from "@angular/common";
 import { GoogleMapsModule } from "@angular/google-maps";
 import { BackendService } from "../services/backend.service";
 import { trafficLightIcon, vehicleIcon, vehicleLabel } from "./marker-icons";
-import { LatLng, TrafficLight } from "../models/types";
+import { GraphEdge, LatLng, TrafficLight } from "../models/types";
 
-interface StreetSegment {
+interface StreetHalf {
   id: string;
   nodeId: string;
   path: LatLng[];
@@ -14,6 +14,38 @@ interface StreetSegment {
 const COLOR_VERDE = "#3a8f5c";
 const COLOR_ROJO = "#b1483f";
 const COLOR_SYNC = "#e0b13a";
+
+function distanceMeters(a: LatLng, b: LatLng): number {
+  const metersPerDegLat = 111320;
+  const metersPerDegLng = 111320 * Math.cos((a.lat * Math.PI) / 180);
+  const dLat = (b.lat - a.lat) * metersPerDegLat;
+  const dLng = (b.lng - a.lng) * metersPerDegLng;
+  return Math.sqrt(dLat * dLat + dLng * dLng);
+}
+
+/** Parte una poligonal real en dos mitades por distancia (no por cantidad de puntos), para colorear cada mitad segun el semaforo de cada punta. */
+function splitPathAtMidpoint(path: LatLng[]): [LatLng[], LatLng[]] {
+  if (path.length < 2) return [path, path];
+
+  const total = path.reduce((sum, p, i) => (i === 0 ? 0 : sum + distanceMeters(path[i - 1], p)), 0);
+  const half = total / 2;
+
+  let covered = 0;
+  for (let i = 1; i < path.length; i++) {
+    const segLen = distanceMeters(path[i - 1], path[i]);
+    if (covered + segLen >= half) {
+      const t = segLen === 0 ? 0 : (half - covered) / segLen;
+      const mid: LatLng = {
+        lat: path[i - 1].lat + (path[i].lat - path[i - 1].lat) * t,
+        lng: path[i - 1].lng + (path[i].lng - path[i - 1].lng) * t,
+      };
+      return [[...path.slice(0, i), mid], [mid, ...path.slice(i)]];
+    }
+    covered += segLen;
+  }
+
+  return [path, [path[path.length - 1]]];
+}
 
 @Component({
   selector: "app-map",
@@ -31,7 +63,7 @@ export class MapComponent {
     styles: DARK_MAP_STYLE,
   };
 
-  readonly zoom = 13;
+  readonly zoom = 12;
 
   readonly center = computed<LatLng>(() => this.backend.grid()?.center ?? { lat: -32.9468, lng: -60.6393 });
 
@@ -88,7 +120,7 @@ export class MapComponent {
   constructor() {
     effect(() => {
       const grid = this.backend.grid();
-      if (grid && this.dataLayer) this.buildStreetFeatures(grid.nodes);
+      if (grid && this.dataLayer) this.buildStreetFeatures(grid.edges);
     });
 
     effect(() => {
@@ -108,40 +140,35 @@ export class MapComponent {
     }));
 
     const grid = this.backend.grid();
-    if (grid) this.buildStreetFeatures(grid.nodes);
+    if (grid) this.buildStreetFeatures(grid.edges);
   }
 
-  private buildStreetFeatures(nodes: { id: string; position: LatLng; neighbors: string[] }[]): void {
+  /** Dibuja la poligonal REAL de cada calle (OSM), partida al medio para poder
+   * colorear cada mitad segun el semaforo de la esquina mas cercana. */
+  private buildStreetFeatures(edges: GraphEdge[]): void {
     if (!this.dataLayer) return;
     this.dataLayer.forEach((f) => this.dataLayer!.remove(f));
     this.featuresByNode.clear();
     this.lastColorByNode.clear();
 
-    const byId = new Map(nodes.map((n) => [n.id, n]));
-    const segments: StreetSegment[] = [];
-
-    for (const node of nodes) {
-      for (const neighborId of node.neighbors) {
-        const neighbor = byId.get(neighborId);
-        if (!neighbor) continue;
-        const mid: LatLng = {
-          lat: (node.position.lat + neighbor.position.lat) / 2,
-          lng: (node.position.lng + neighbor.position.lng) / 2,
-        };
-        segments.push({ id: `${node.id}->${neighborId}`, nodeId: node.id, path: [node.position, mid] });
-      }
+    const halves: StreetHalf[] = [];
+    for (const edge of edges) {
+      const [fromHalf, toHalf] = splitPathAtMidpoint(edge.path);
+      halves.push({ id: `${edge.from}->${edge.to}:a`, nodeId: edge.from, path: fromHalf });
+      halves.push({ id: `${edge.from}->${edge.to}:b`, nodeId: edge.to, path: toHalf });
     }
 
-    for (const seg of segments) {
+    for (const half of halves) {
+      if (half.path.length < 2) continue;
       const feature = new google.maps.Data.Feature({
-        geometry: new google.maps.Data.LineString(seg.path),
+        geometry: new google.maps.Data.LineString(half.path),
         properties: { color: COLOR_ROJO, weight: 3, opacity: 0.4 },
-        id: seg.id,
+        id: half.id,
       });
       this.dataLayer.add(feature);
-      const list = this.featuresByNode.get(seg.nodeId) ?? [];
+      const list = this.featuresByNode.get(half.nodeId) ?? [];
       list.push(feature);
-      this.featuresByNode.set(seg.nodeId, list);
+      this.featuresByNode.set(half.nodeId, list);
     }
   }
 

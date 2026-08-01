@@ -38,7 +38,7 @@ export class BackendService {
 
   readonly addresses = computed(() =>
     (this.grid()?.nodes ?? [])
-      .map((n) => ({ nodeId: n.id, label: n.label ?? n.streetNames.join(" y ") || `Intersección ${n.id}` }))
+      .map((n) => ({ nodeId: n.id, label: n.label ?? (n.streetNames.join(" y ") || `Intersección ${n.id}`) }))
       .sort((a, b) => a.label.localeCompare(b.label))
   );
 
