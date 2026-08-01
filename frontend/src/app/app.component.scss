@@ -1,0 +1,59 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+.toolbar {
+  flex: 0 0 auto;
+  gap: 10px;
+
+  .title {
+    font-weight: 600;
+    margin-left: 8px;
+  }
+
+  .spacer {
+    flex: 1;
+  }
+
+  .conn {
+    font-size: 12px;
+    opacity: 0.7;
+
+    &.online {
+      opacity: 1;
+      color: #4caf50;
+    }
+  }
+}
+
+.layout {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.map-area {
+  flex: 1;
+  min-width: 0;
+}
+
+.side-area {
+  width: 340px;
+  flex-shrink: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.booting {
+  height: 100vh;
+  width: 100vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8a93a6;
+  font-size: 13px;
+}

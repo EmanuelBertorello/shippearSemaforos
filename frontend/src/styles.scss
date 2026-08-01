@@ -1,0 +1,14 @@
+@import "@angular/material/prebuilt-themes/deeppurple-amber.css";
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #14161d;
+  color: #e8eaf0;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.mat-mdc-card {
+  background: #1e212b !important;
+  color: #e8eaf0 !important;
+}

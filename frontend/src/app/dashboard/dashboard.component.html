@@ -1,0 +1,92 @@
+<div class="panel">
+  <div class="stats-row">
+    <mat-card class="stat">
+      <span class="stat-value">{{ activeUrgencias() }}</span>
+      <span class="stat-label">urgencias activas</span>
+    </mat-card>
+    <mat-card class="stat">
+      <span class="stat-value">{{ syncedTrafficLights() }}</span>
+      <span class="stat-label">de {{ totalTrafficLights() }} semáforos sincronizados</span>
+    </mat-card>
+  </div>
+
+  <mat-card class="section dispatch-card">
+    <h3>Cargar urgencia</h3>
+    <mat-button-toggle-group
+      class="type-toggle"
+      [value]="dispatchType()"
+      (change)="dispatchType.set($event.value)"
+    >
+      <mat-button-toggle *ngFor="let t of vehicleTypes" [value]="t">{{ typeLabel[t] }}</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    <mat-form-field appearance="outline" class="address-field">
+      <mat-label>Dirección (intersección)</mat-label>
+      <input
+        matInput
+        [ngModel]="addressQuery()"
+        (ngModelChange)="onAddressInput($event)"
+        [matAutocomplete]="auto"
+        placeholder="Ej: Corrientes y Urquiza"
+      />
+      <mat-autocomplete #auto="matAutocomplete" (optionSelected)="selectAddress($event)">
+        <mat-option *ngFor="let a of filteredAddresses()" [value]="a.nodeId">{{ a.label }}</mat-option>
+      </mat-autocomplete>
+    </mat-form-field>
+
+    <div class="dispatch-footer">
+      <span class="vehicle-sub">{{ availableForDispatch() }} {{ typeLabel[dispatchType()] }}(s) disponibles</span>
+      <button mat-flat-button color="primary" [disabled]="!selectedAddressId()" (click)="submitDispatch()">
+        Despachar
+      </button>
+    </div>
+
+    <p class="dispatch-feedback" *ngIf="dispatchFeedback()">{{ dispatchFeedback() }}</p>
+  </mat-card>
+
+  <mat-card class="section">
+    <h3>Ambulancias</h3>
+    <div class="vehicle-row" *ngFor="let v of ambulancias()">
+      <div class="vehicle-info">
+        <span class="dot" [class.urgencia]="v.status === 'urgencia'"></span>
+        <div>
+          <div class="vehicle-label">{{ v.label }}</div>
+          <div class="vehicle-sub">
+            {{ v.speedKmh | number: '1.0-0' }} km/h ·
+            {{ v.status === 'urgencia' ? 'EN URGENCIA' : 'patrullando' }}
+          </div>
+        </div>
+      </div>
+      <button
+        mat-flat-button
+        color="warn"
+        [disabled]="v.status === 'urgencia'"
+        (click)="force(v.id)"
+      >
+        Forzar urgencia
+      </button>
+    </div>
+  </mat-card>
+
+  <mat-card class="section">
+    <h3>Policía y bomberos</h3>
+    <div class="vehicle-row" *ngFor="let v of otros()">
+      <div class="vehicle-info">
+        <span class="dot patrol"></span>
+        <div>
+          <div class="vehicle-label">{{ v.label }}</div>
+          <div class="vehicle-sub">{{ typeLabel[v.type] }} · {{ v.speedKmh | number: '1.0-0' }} km/h</div>
+        </div>
+      </div>
+    </div>
+  </mat-card>
+
+  <mat-card class="section">
+    <h3>Historial de urgencias</h3>
+    <p class="empty" *ngIf="history().length === 0">Todavía no se atendió ninguna urgencia.</p>
+    <div class="history-row" *ngFor="let e of history()">
+      <div class="vehicle-label">{{ e.vehicleLabel }}</div>
+      <div class="vehicle-sub">{{ formatDuration(e.startedAt, e.endedAt) }} · {{ e.pathNodeIds.length }} cuadras sincronizadas</div>
+    </div>
+  </mat-card>
+</div>

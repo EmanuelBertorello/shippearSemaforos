@@ -1,0 +1,26 @@
+<google-map
+  height="100%"
+  width="100%"
+  [center]="center()"
+  [zoom]="zoom"
+  [options]="mapOptions"
+  (mapInitialized)="onMapReady($event)"
+>
+  <map-marker
+    *ngFor="let m of syncedLightMarkers(); trackBy: trackById"
+    [position]="m.position"
+    [options]="{ icon: m.icon, zIndex: 500 }"
+  ></map-marker>
+
+  <map-marker
+    *ngFor="let v of vehicleMarkers(); trackBy: trackById"
+    [position]="v.position"
+    [options]="{ icon: v.icon, label: v.label, title: v.title, zIndex: 999 }"
+  ></map-marker>
+
+  <map-polyline
+    *ngFor="let p of urgenciaPolylines(); trackBy: trackById"
+    [path]="p.path"
+    [options]="polylineOptions"
+  ></map-polyline>
+</google-map>

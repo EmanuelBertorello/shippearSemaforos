@@ -1,0 +1,34 @@
+<div class="login-screen">
+  <mat-card class="login-card">
+    <div class="brand">
+      <mat-icon>traffic</mat-icon>
+      <h1>Rosario Semáforos Inteligentes</h1>
+    </div>
+
+    <form (ngSubmit)="submit()">
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Email</mat-label>
+        <input matInput type="email" [ngModel]="email()" (ngModelChange)="email.set($event)" name="email" autocomplete="username" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Contraseña</mat-label>
+        <input
+          matInput
+          type="password"
+          [ngModel]="password()"
+          (ngModelChange)="password.set($event)"
+          name="password"
+          autocomplete="current-password"
+        />
+      </mat-form-field>
+
+      <p class="error" *ngIf="auth.error()">{{ auth.error() }}</p>
+
+      <button mat-flat-button color="primary" class="full submit" type="submit" [disabled]="auth.loading()">
+        <mat-spinner *ngIf="auth.loading()" diameter="18"></mat-spinner>
+        <span *ngIf="!auth.loading()">Ingresar</span>
+      </button>
+    </form>
+  </mat-card>
+</div>
