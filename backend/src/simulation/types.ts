@@ -60,6 +60,14 @@ export interface Vehicle {
    */
   route: string[] | null;
   destinationNodeId: string | null;
+  /**
+   * Fase de una urgencia despachada: "toScene" mientras va a la direccion de la
+   * urgencia, "toHospital" cuando (solo ambulancias) ya recogio y va al hospital
+   * mas cercano. `null` = urgencia sin destino (heuristica de rumbo).
+   */
+  dispatchPhase: "toScene" | "toHospital" | null;
+  /** Nombre del hospital destino cuando dispatchPhase === "toHospital". */
+  hospitalName: string | null;
 }
 
 export interface UrgenciaEvent {

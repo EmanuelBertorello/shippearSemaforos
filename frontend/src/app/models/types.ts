@@ -19,11 +19,18 @@ export interface GraphEdge {
   tier: "major" | "minor";
 }
 
+export interface Hospital {
+  name: string;
+  nodeId: string;
+  position: LatLng;
+}
+
 export interface GridResponse {
   center: LatLng;
   urgenciaSpeedThresholdKmh: number;
   nodes: GraphNode[];
   edges: GraphEdge[];
+  hospitals: Hospital[];
 }
 
 export interface TrafficLight {
@@ -48,6 +55,8 @@ export interface Vehicle {
   predictedPathNodeIds: string[];
   route: string[] | null;
   destinationNodeId: string | null;
+  dispatchPhase: "toScene" | "toHospital" | null;
+  hospitalName: string | null;
 }
 
 export interface DispatchResult {

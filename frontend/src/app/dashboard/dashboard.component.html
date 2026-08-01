@@ -84,7 +84,12 @@
           <div class="vehicle-label">{{ v.label }}</div>
           <div class="vehicle-sub">
             <span class="mono">{{ v.speedKmh | number: '1.0-0' }} km/h</span> ·
-            {{ v.status === 'urgencia' ? 'EN URGENCIA' : 'patrullando' }}
+            <ng-container [ngSwitch]="v.status === 'urgencia' ? (v.dispatchPhase ?? 'urgencia') : 'patrulla'">
+              <span *ngSwitchCase="'toScene'">EN CAMINO A LA URGENCIA</span>
+              <span *ngSwitchCase="'toHospital'">TRASLADANDO AL HOSPITAL{{ v.hospitalName ? ' · ' + v.hospitalName : '' }}</span>
+              <span *ngSwitchCase="'urgencia'">EN URGENCIA</span>
+              <span *ngSwitchDefault>patrullando</span>
+            </ng-container>
           </div>
         </div>
       </div>

@@ -50,6 +50,20 @@ export function vehicleLabel(type: VehicleType, status: VehicleStatus): google.m
   };
 }
 
+/** Marcador fijo para un hospital de la ciudad (cruz medica). */
+export function hospitalIcon(): google.maps.Icon {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26">
+    <rect x="1.5" y="1.5" width="23" height="23" rx="5" fill="#ffffff" stroke="#4f84a6" stroke-width="2"/>
+    <rect x="11" y="6" width="4" height="14" fill="#e2607a"/>
+    <rect x="6" y="11" width="14" height="4" fill="#e2607a"/>
+  </svg>`;
+  return {
+    url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg),
+    scaledSize: new google.maps.Size(26, 26),
+    anchor: new google.maps.Point(13, 13),
+  };
+}
+
 /** Pin de destino para el punto de una urgencia despachada. */
 export function destinationPinIcon(): google.maps.Icon {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="38" viewBox="0 0 28 38">

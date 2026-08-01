@@ -68,6 +68,8 @@ export function startUrgencia(vehicle: Vehicle, nodes: Map<string, GraphNode>, l
   vehicle.urgenciaStartedAt = now;
   vehicle.route = null;
   vehicle.destinationNodeId = null;
+  vehicle.dispatchPhase = null;
+  vehicle.hospitalName = null;
 
   const rest = predictPath(nodes, vehicle.targetNodeId, vehicle.bearingDeg, PREDICTION_WINDOW - 1, vehicle.currentNodeId);
   vehicle.predictedPathNodeIds = [vehicle.targetNodeId, ...rest];
@@ -100,8 +102,48 @@ export function dispatchToDestination(
   vehicle.speedKmh = URGENCIA_CRUISE_SPEED_KMH;
   vehicle.urgenciaStartedAt = now;
   vehicle.destinationNodeId = destinationNodeId;
+  vehicle.dispatchPhase = "toScene";
+  vehicle.hospitalName = null;
   vehicle.predictedPathNodeIds = fullPath.slice(0, PREDICTION_WINDOW);
   vehicle.route = fullPath.slice(PREDICTION_WINDOW);
+
+  for (const nodeId of vehicle.predictedPathNodeIds) {
+    overrideGreen(lights, nodeId, vehicle.id);
+  }
+
+  return true;
+}
+
+/**
+ * Rerutea una unidad que YA esta en urgencia hacia un nuevo destino (usado para
+ * mandar la ambulancia al hospital mas cercano tras recoger en la escena).
+ * Recalcula el camino de menor tiempo con A* desde la esquina actual y
+ * re-sincroniza los semaforos. Devuelve false si no hay camino o ya esta ahi.
+ */
+export function redirectToDestination(
+  vehicle: Vehicle,
+  nodes: Map<string, GraphNode>,
+  lights: Map<string, TrafficLight>,
+  destinationNodeId: string,
+  hospitalName: string | null
+): boolean {
+  if (vehicle.status !== "urgencia") return false;
+  if (vehicle.currentNodeId === destinationNodeId) return false;
+
+  const fullPath = findPathAStar(nodes, lights, vehicle.currentNodeId, destinationNodeId, URGENCIA_CRUISE_SPEED_KMH, vehicle.id);
+  if (!fullPath || fullPath.length < 2) return false;
+
+  // fullPath[0] === currentNodeId (donde ya esta); arrancamos desde el siguiente.
+  const onward = fullPath.slice(1);
+  vehicle.targetNodeId = onward[0];
+  vehicle.progress = 0;
+  vehicle.speedKmh = URGENCIA_CRUISE_SPEED_KMH;
+  vehicle.destinationNodeId = destinationNodeId;
+  vehicle.dispatchPhase = "toHospital";
+  vehicle.hospitalName = hospitalName;
+  vehicle.predictedPathNodeIds = onward.slice(0, PREDICTION_WINDOW);
+  vehicle.route = onward.slice(PREDICTION_WINDOW);
+  vehicle.bearingDeg = bearingBetween(nodes, vehicle.currentNodeId, vehicle.targetNodeId);
 
   for (const nodeId of vehicle.predictedPathNodeIds) {
     overrideGreen(lights, nodeId, vehicle.id);
@@ -158,6 +200,8 @@ export function endUrgencia(vehicle: Vehicle, lights: Map<string, TrafficLight>)
   vehicle.predictedPathNodeIds = [];
   vehicle.route = null;
   vehicle.destinationNodeId = null;
+  vehicle.dispatchPhase = null;
+  vehicle.hospitalName = null;
   vehicle.speedKmh = 18 + Math.random() * 16;
   releaseAllForVehicle(lights, vehicle.id);
 }

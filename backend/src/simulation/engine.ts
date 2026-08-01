@@ -2,12 +2,14 @@ import { GraphNode, SimulationState, TrafficLight, TrafficLightPublic, UrgenciaE
 import { addressLabel, buildGrid } from "./grid";
 import { initTrafficLights, tickTrafficLights } from "./trafficLights";
 import { createFleet, advanceVehicle } from "./vehicles";
+import { ResolvedHospital, nearestHospital, resolveHospitals } from "./hospitals";
 import {
   URGENCIA_DURATION_MS,
   URGENCIA_MAX_DISPATCH_DURATION_MS,
   URGENCIA_SPEED_THRESHOLD_KMH,
   startUrgencia,
   dispatchToDestination,
+  redirectToDestination,
   slidePredictionWindow,
   hasReachedDispatchDestination,
   endUrgencia,
@@ -36,6 +38,7 @@ export class SimulationEngine {
   private nodes: Map<string, GraphNode>;
   private lights: Map<string, TrafficLight>;
   private vehicles: Map<string, Vehicle>;
+  private hospitals: ResolvedHospital[];
   private tracking = new Map<string, UrgenciaTracking>();
   private lastTickAt = Date.now();
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -45,6 +48,7 @@ export class SimulationEngine {
     this.nodes = buildGrid();
     this.lights = initTrafficLights(this.nodes);
     this.vehicles = createFleet(this.nodes);
+    this.hospitals = resolveHospitals(this.nodes);
   }
 
   start(): void {
@@ -103,6 +107,11 @@ export class SimulationEngine {
     return Array.from(this.nodes.values()).map((node) => ({ nodeId: node.id, label: addressLabel(node) }));
   }
 
+  /** Hospitales de la ciudad anclados a la red (para dibujarlos en el mapa). */
+  getHospitals(): ResolvedHospital[] {
+    return this.hospitals;
+  }
+
   /** Snapshot completo de semaforos, para inicializar a un cliente que recien se conecta. */
   getAllTrafficLightsPublic(): TrafficLightPublic[] {
     return Array.from(this.lights.values()).map(toPublicLight);
@@ -133,12 +142,38 @@ export class SimulationEngine {
         }
 
         if (hasReachedDispatchDestination(vehicle)) {
-          this.finishUrgencia(vehicle);
+          this.onReachedDispatchDestination(vehicle);
         }
       }
     }
 
     this.onTick(this.buildState(now));
+  }
+
+  /**
+   * El vehiculo llego a su destino despachado. Si es una ambulancia que acaba
+   * de llegar a la ESCENA, la rerutea al hospital mas cercano (manteniendo la
+   * ola verde). En cualquier otro caso (bomberos, o ambulancia que ya llego al
+   * hospital) cierra la urgencia.
+   */
+  private onReachedDispatchDestination(vehicle: Vehicle): void {
+    if (vehicle.type === "ambulancia" && vehicle.dispatchPhase === "toScene") {
+      const scene = this.nodes.get(vehicle.currentNodeId);
+      const hospital = scene ? nearestHospital(this.hospitals, scene.position) : null;
+
+      if (hospital && hospital.nodeId !== vehicle.currentNodeId) {
+        const rerouted = redirectToDestination(vehicle, this.nodes, this.lights, hospital.nodeId, hospital.name);
+        if (rerouted) {
+          const track = this.tracking.get(vehicle.id);
+          if (track) {
+            for (const nodeId of vehicle.predictedPathNodeIds) track.touchedNodeIds.add(nodeId);
+          }
+          return;
+        }
+      }
+    }
+
+    this.finishUrgencia(vehicle);
   }
 
   private finishUrgencia(vehicle: Vehicle): void {

@@ -11,6 +11,7 @@ import { MatInputModule } from "@angular/material/input";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { jsPDF } from "jspdf";
 import { BackendService } from "../services/backend.service";
+import { geocodeAddressInternal } from "../services/internal-geocoder";
 import { LatLng, VehicleType } from "../models/types";
 
 const TYPE_LABEL: Record<VehicleType, string> = {
@@ -25,16 +26,6 @@ interface DispatchReport {
   address: string;
   position: LatLng | null;
   dispatchedAt: number;
-}
-
-const MAX_GEOCODE_DISTANCE_METERS = 400;
-
-function distanceMeters(a: LatLng, b: LatLng): number {
-  const metersPerDegLat = 111320;
-  const metersPerDegLng = 111320 * Math.cos((a.lat * Math.PI) / 180);
-  const dLat = (b.lat - a.lat) * metersPerDegLat;
-  const dLng = (b.lng - a.lng) * metersPerDegLng;
-  return Math.sqrt(dLat * dLat + dLng * dLng);
 }
 
 @Component({
@@ -57,7 +48,6 @@ function distanceMeters(a: LatLng, b: LatLng): number {
 })
 export class DashboardComponent {
   backend = inject(BackendService);
-  private geocoder = new google.maps.Geocoder();
 
   readonly typeLabel = TYPE_LABEL;
   // Solo ambulancias y bomberos se pueden despachar a una urgencia; la
@@ -133,62 +123,24 @@ export class DashboardComponent {
     this.geocodeOk.set(false);
     this.selectedAddressId.set(null);
 
-    const query = `${street} ${number}, Rosario, Santa Fe, Argentina`;
-    const bounds = this.backend.gridBounds();
-    const geocodeRequest: google.maps.GeocoderRequest = {
-      address: query,
-      componentRestrictions: { country: "AR" },
-      region: "ar",
-      ...(bounds
-        ? {
-            bounds: new google.maps.LatLngBounds({ lat: bounds.south, lng: bounds.west }, { lat: bounds.north, lng: bounds.east }),
-          }
-        : {}),
-    };
+    // Geocodificacion INTERNA contra el grafo de calles real (sin Google):
+    // matchea la calle por nombre y estima la altura con la convencion de
+    // ~100 numeros por cuadra.
+    const match = geocodeAddressInternal(this.backend.nodesById(), street, number);
+    this.geocoding.set(false);
 
-    this.geocoder.geocode(geocodeRequest, (results, status) => {
-      this.geocoding.set(false);
+    if (!match) {
+      this.geocodeFeedback.set("No se encontró esa calle en el mapa. Revisá el nombre e intentá de nuevo.");
+      return;
+    }
 
-      if (status !== "OK" || !results || results.length === 0) {
-        this.geocodeFeedback.set(
-          status === "ZERO_RESULTS"
-            ? "No se encontró esa dirección. Revisá la calle y la altura."
-            : `No se pudo verificar la dirección (${status}). Probá de nuevo.`
-        );
-        return;
-      }
-
-      const inRosario = results.find((r) => r.address_components.some((c) => c.long_name === "Rosario")) ?? results[0];
-      const location = inRosario.geometry.location;
-      const point: LatLng = { lat: location.lat(), lng: location.lng() };
-      const nodes = this.backend.nodesById();
-
-      let bestId: string | null = null;
-      let bestDist = Infinity;
-      for (const node of nodes.values()) {
-        const d = distanceMeters(point, node.position);
-        if (d < bestDist) {
-          bestDist = d;
-          bestId = node.id;
-        }
-      }
-
-      if (!bestId) {
-        this.geocodeFeedback.set("No hay calles mapeadas cerca de esa dirección.");
-        return;
-      }
-
-      if (bestDist > MAX_GEOCODE_DISTANCE_METERS) {
-        this.geocodeFeedback.set(
-          `La dirección existe pero está a ${Math.round(bestDist)}m de la calle mapeada más cercana — puede no coincidir bien.`
-        );
-      } else {
-        this.geocodeFeedback.set(`✓ ${inRosario.formatted_address}`);
-      }
-
-      this.selectedAddressId.set(bestId);
-      this.geocodeOk.set(true);
-    });
+    this.geocodeFeedback.set(
+      match.approximate
+        ? `≈ ${match.matchedStreet} (única esquina mapeada) · ${match.label}`
+        : `✓ ${match.matchedStreet} al ${number} · aprox. ${match.label}`
+    );
+    this.selectedAddressId.set(match.nodeId);
+    this.geocodeOk.set(true);
   }
 
   submitDispatch(): void {
@@ -197,7 +149,7 @@ export class DashboardComponent {
     const node = this.backend.nodesById().get(nodeId);
     this.pendingReport = {
       type: this.dispatchType(),
-      address: (this.geocodeFeedback() ?? "").replace(/^✓\s*/, "") || `${this.streetQuery()} ${this.streetNumber()}, Rosario`,
+      address: (this.geocodeFeedback() ?? "").replace(/^[✓≈]\s*/, "") || `${this.streetQuery()} ${this.streetNumber()}, Rosario`,
       position: node?.position ?? null,
     };
     this.dispatchFeedback.set(null);

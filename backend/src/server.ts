@@ -44,6 +44,7 @@ app.get("/api/grid", (_req, res) => {
     urgenciaSpeedThresholdKmh: URGENCIA_SPEED_THRESHOLD_KMH,
     nodes: engine.getGrid().map((node) => ({ ...node, label: addressLabel(node) })),
     edges: allEdges(),
+    hospitals: engine.getHospitals(),
   });
 });
 

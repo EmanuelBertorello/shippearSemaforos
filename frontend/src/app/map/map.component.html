@@ -8,6 +8,12 @@
   (mapClick)="deselect()"
 >
   <map-marker
+    *ngFor="let h of hospitalMarkers(); trackBy: trackById"
+    [position]="h.position"
+    [options]="{ icon: h.icon, title: h.title, zIndex: 400 }"
+  ></map-marker>
+
+  <map-marker
     *ngFor="let m of syncedLightMarkers(); trackBy: trackById"
     [position]="m.position"
     [options]="{ icon: m.icon, zIndex: 500 }"

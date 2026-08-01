@@ -2,7 +2,7 @@ import { Component, computed, effect, inject } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { GoogleMapsModule } from "@angular/google-maps";
 import { BackendService } from "../services/backend.service";
-import { destinationPinIcon, trafficLightIcon, vehicleIcon, vehicleLabel } from "./marker-icons";
+import { destinationPinIcon, hospitalIcon, trafficLightIcon, vehicleIcon, vehicleLabel } from "./marker-icons";
 import { UrgenciaCardComponent } from "../urgencia-card/urgencia-card.component";
 import { GraphEdge, LatLng, TrafficLight } from "../models/types";
 
@@ -90,6 +90,17 @@ export class MapComponent {
       .filter((m): m is { id: string; position: LatLng; icon: google.maps.Icon } => m !== null);
   });
 
+  // Hospitales de la ciudad como referencia fija (destino del reruteo de ambulancias).
+  readonly hospitalMarkers = computed(() => {
+    const icon = hospitalIcon();
+    return this.backend.hospitals().map((h) => ({
+      id: `hosp-${h.nodeId}`,
+      position: h.position,
+      icon,
+      title: h.name,
+    }));
+  });
+
   readonly vehicleMarkers = computed(() => {
     const vehicles = this.backend.renderedVehicles();
     return vehicles.map((v) => ({
@@ -111,7 +122,8 @@ export class MapComponent {
       .map((v) => {
         const node = nodes.get(v.destinationNodeId!);
         if (!node) return null;
-        return { id: `dest-${v.id}`, position: node.position, icon, title: `Destino de ${v.label}` };
+        const title = v.dispatchPhase === "toHospital" ? `${v.label} → ${v.hospitalName ?? "hospital"}` : `Destino de ${v.label}`;
+        return { id: `dest-${v.id}`, position: node.position, icon, title };
       })
       .filter((m): m is { id: string; position: LatLng; icon: google.maps.Icon; title: string } => m !== null);
   });

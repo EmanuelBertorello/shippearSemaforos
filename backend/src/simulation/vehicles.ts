@@ -83,6 +83,8 @@ export function createFleet(nodes: Map<string, GraphNode>): Map<string, Vehicle>
       predictedPathNodeIds: [],
       route: null,
       destinationNodeId: null,
+      dispatchPhase: null,
+      hospitalName: null,
     });
   });
 

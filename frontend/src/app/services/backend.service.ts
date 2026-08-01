@@ -97,6 +97,9 @@ export class BackendService {
       .sort((a, b) => a.label.localeCompare(b.label))
   );
 
+  /** Hospitales de la ciudad, para dibujarlos como referencia fija en el mapa. */
+  readonly hospitals = computed(() => this.grid()?.hospitals ?? []);
+
   constructor(private http: HttpClient) {
     if (USE_POLLING) {
       this.startPolling();
