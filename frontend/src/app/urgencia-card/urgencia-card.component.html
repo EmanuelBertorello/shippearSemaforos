@@ -22,15 +22,15 @@
     </div>
     <div class="row" *ngIf="v.status === 'urgencia'">
       <span class="label">Tiempo en urgencia</span>
-      <span class="value">{{ elapsedSeconds() }}s</span>
+      <span class="value mono">{{ elapsedSeconds() }}s</span>
     </div>
     <div class="row" *ngIf="v.status === 'urgencia'">
       <span class="label">Cuadras restantes</span>
-      <span class="value">{{ blocksRemaining() }}</span>
+      <span class="value mono">{{ blocksRemaining() }}</span>
     </div>
     <div class="row">
       <span class="label">Velocidad</span>
-      <span class="value">{{ v.speedKmh | number: '1.0-0' }} km/h</span>
+      <span class="value mono">{{ v.speedKmh | number: '1.0-0' }} km/h</span>
     </div>
   </div>
 </mat-card>

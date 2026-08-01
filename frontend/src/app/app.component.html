@@ -2,11 +2,14 @@
   <app-login *ngIf="!auth.user()"></app-login>
 
   <ng-container *ngIf="auth.user()">
-    <mat-toolbar color="primary" class="toolbar">
-      <mat-icon>traffic</mat-icon>
+    <mat-toolbar class="toolbar">
+      <div class="brand-mark">
+        <mat-icon>traffic</mat-icon>
+      </div>
       <span class="title">Rosario Semáforos Inteligentes</span>
       <span class="spacer"></span>
       <span class="conn" [class.online]="backend.connected()">
+        <span class="conn-dot" [class.pulse-dot]="backend.connected()"></span>
         {{ backend.connected() ? 'Backend conectado' : 'Sin conexión' }}
       </span>
       <button mat-icon-button (click)="logout()" title="Cerrar sesión">

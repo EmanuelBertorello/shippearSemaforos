@@ -1,14 +1,128 @@
-@import "@angular/material/prebuilt-themes/deeppurple-amber.css";
+@use "custom-theme";
 
-html, body {
+:root {
+  --mist: #eef6f2;
+  --paper: #ffffff;
+  --sage: #e3f0e9;
+  --sage-line: #cfe3da;
+  --pine: #1e332f;
+  --slate: #5c716c;
+  --teal: #2f8c7a;
+  --teal-dark: #226a5d;
+  --teal-soft: #e7f4f0;
+  --harbor: #4f84a6;
+  --harbor-soft: #eaf2f6;
+  --coral: #e2607a;
+  --coral-soft: #fcebee;
+  --amber: #d9a350;
+  --amber-soft: #faf1e2;
+
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-card: 0 1px 2px rgba(30, 51, 47, 0.05), 0 6px 20px rgba(30, 51, 47, 0.07);
+
+  --font-display: "Public Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
   margin: 0;
   height: 100%;
-  background: #14161d;
-  color: #e8eaf0;
-  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--mist);
+  color: var(--pine);
+  font-family: var(--font-display);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--sage-line);
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .mat-mdc-card {
-  background: #1e212b !important;
-  color: #e8eaf0 !important;
+  background: var(--paper) !important;
+  color: var(--pine) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-card) !important;
+  border: 1px solid var(--sage-line);
+}
+
+.mat-mdc-form-field {
+  --mdc-outlined-text-field-outline-color: var(--sage-line);
+  --mdc-outlined-text-field-hover-outline-color: var(--teal);
+  --mdc-outlined-text-field-focus-outline-color: var(--teal);
+  --mdc-outlined-text-field-label-text-color: var(--slate);
+  --mdc-outlined-text-field-focus-label-text-color: var(--teal-dark);
+  --mdc-outlined-text-field-input-text-color: var(--pine);
+  --mdc-outlined-text-field-caret-color: var(--teal);
+}
+
+.mat-mdc-button-toggle-group {
+  --mat-standard-button-toggle-divider-color: var(--sage-line);
+  border-radius: 999px !important;
+  border: 1px solid var(--sage-line) !important;
+  overflow: hidden;
+}
+
+.mat-mdc-button-toggle {
+  --mat-standard-button-toggle-text-color: var(--slate);
+  --mat-standard-button-toggle-state-layer-color: var(--teal);
+  font-weight: 600;
+}
+
+.mat-mdc-button-toggle-checked {
+  --mat-standard-button-toggle-selected-state-text-color: #fff;
+  --mat-standard-button-toggle-selected-state-background-color: var(--teal);
+}
+
+.mat-mdc-progress-spinner {
+  --mdc-circular-progress-active-indicator-color: currentColor;
+}
+
+/* Latido — el unico acento animado del sistema, ligado al pulso real de una urgencia. */
+@keyframes heartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.35);
+  }
+  30% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.2);
+  }
+  60% {
+    transform: scale(1);
+  }
+}
+
+.pulse-dot {
+  animation: heartbeat 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot {
+    animation: none;
+  }
 }

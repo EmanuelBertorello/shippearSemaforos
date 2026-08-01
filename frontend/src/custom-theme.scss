@@ -1,0 +1,124 @@
+@use "@angular/material" as mat;
+
+// Paleta "vital teal" — acento primario, la ola verde sincronizada
+$teal-palette: (
+  50: #e7f4f0,
+  100: #c4e5da,
+  200: #9fd6c3,
+  300: #79c6ab,
+  400: #5cba9a,
+  500: #2f8c7a,
+  600: #2a7f6f,
+  700: #226a5d,
+  800: #1c554b,
+  900: #123a33,
+  A100: #a8f5df,
+  A200: #6bf0c9,
+  A400: #2fe0ab,
+  A700: #17c996,
+  contrast: (
+    50: rgba(black, 0.87),
+    100: rgba(black, 0.87),
+    200: rgba(black, 0.87),
+    300: rgba(black, 0.87),
+    400: white,
+    500: white,
+    600: white,
+    700: white,
+    800: white,
+    900: white,
+    A100: rgba(black, 0.87),
+    A200: rgba(black, 0.87),
+    A400: rgba(black, 0.87),
+    A700: white,
+  ),
+);
+
+// Paleta "monitor blue" — acento secundario, patrullas / info
+$harbor-palette: (
+  50: #eaf2f6,
+  100: #c9dee9,
+  200: #a6c9da,
+  300: #82b4cb,
+  400: #67a3c0,
+  500: #4f84a6,
+  600: #477899,
+  700: #3d6885,
+  800: #335872,
+  900: #253d52,
+  A100: #c9e6ff,
+  A200: #96cfff,
+  A400: #63b8ff,
+  A700: #49acff,
+  contrast: (
+    50: rgba(black, 0.87),
+    100: rgba(black, 0.87),
+    200: rgba(black, 0.87),
+    300: rgba(black, 0.87),
+    400: white,
+    500: white,
+    600: white,
+    700: white,
+    800: white,
+    900: white,
+    A100: rgba(black, 0.87),
+    A200: rgba(black, 0.87),
+    A400: rgba(black, 0.87),
+    A700: white,
+  ),
+);
+
+// Paleta "pulse coral" — la unica nota calida, reservada para urgencias/alertas
+$coral-palette: (
+  50: #fcebee,
+  100: #f7ccd4,
+  200: #f1aab8,
+  300: #ea889d,
+  400: #e5708a,
+  500: #e2607a,
+  600: #cb5670,
+  700: #af4a61,
+  800: #943e52,
+  900: #672b3b,
+  A100: #ffd3dc,
+  A200: #ffa0b4,
+  A400: #ff6d8d,
+  A700: #ff5379,
+  contrast: (
+    50: rgba(black, 0.87),
+    100: rgba(black, 0.87),
+    200: rgba(black, 0.87),
+    300: rgba(black, 0.87),
+    400: white,
+    500: white,
+    600: white,
+    700: white,
+    800: white,
+    900: white,
+    A100: rgba(black, 0.87),
+    A200: rgba(black, 0.87),
+    A400: white,
+    A700: white,
+  ),
+);
+
+$app-primary: mat.m2-define-palette($teal-palette, 500, 300, 700);
+$app-accent: mat.m2-define-palette($harbor-palette, 500, 300, 700);
+$app-warn: mat.m2-define-palette($coral-palette, 500, 300, 700);
+
+$app-theme: mat.m2-define-light-theme(
+  (
+    color: (
+      primary: $app-primary,
+      accent: $app-accent,
+      warn: $app-warn,
+    ),
+    typography: mat.m2-define-typography-config(
+      $font-family: '"Public Sans", "Helvetica Neue", Arial, sans-serif',
+    ),
+    density: 0,
+  )
+);
+
+@include mat.core();
+@include mat.all-component-themes($app-theme);

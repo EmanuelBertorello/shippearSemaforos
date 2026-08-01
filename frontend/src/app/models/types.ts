@@ -16,6 +16,7 @@ export interface GraphEdge {
   from: string;
   to: string;
   path: LatLng[];
+  tier: "major" | "minor";
 }
 
 export interface GridResponse {

@@ -10,11 +10,17 @@ interface StreetHalf {
   id: string;
   nodeId: string;
   path: LatLng[];
+  tier: "major" | "minor";
 }
 
-const COLOR_VERDE = "#3a8f5c";
-const COLOR_ROJO = "#b1483f";
-const COLOR_SYNC = "#e0b13a";
+const COLOR_VERDE = "#2f8c7a"; // vital teal
+const COLOR_ROJO = "#e2607a"; // pulse coral
+const COLOR_SYNC = "#d9a350"; // amber — ola verde sincronizada
+
+// Igual que hace el propio Google Maps: las calles chicas (residenciales)
+// recien se pintan cuando estas suficientemente cerca; las principales
+// (avenidas) se ven siempre. Evita saturar la vista de la ciudad completa.
+const MINOR_STREET_MIN_ZOOM = 15;
 
 function distanceMeters(a: LatLng, b: LatLng): number {
   const metersPerDegLat = 111320;
@@ -61,7 +67,7 @@ export class MapComponent {
   readonly mapOptions: google.maps.MapOptions = {
     disableDefaultUI: true,
     zoomControl: true,
-    styles: DARK_MAP_STYLE,
+    styles: PASTEL_MAP_STYLE,
   };
 
   readonly zoom = 12;
@@ -122,7 +128,7 @@ export class MapComponent {
   });
 
   readonly polylineOptions: google.maps.PolylineOptions = {
-    strokeColor: "#ff1744",
+    strokeColor: "#e2607a",
     strokeOpacity: 0.85,
     strokeWeight: 4,
   };
@@ -132,6 +138,7 @@ export class MapComponent {
   private dataLayer: google.maps.Data | null = null;
   private featuresByNode = new Map<string, google.maps.Data.Feature[]>();
   private lastColorByNode = new Map<string, string>();
+  private minorStreetsVisible = false;
 
   constructor() {
     effect(() => {
@@ -155,14 +162,29 @@ export class MapComponent {
   }
 
   onMapReady(map: google.maps.Map): void {
+    this.minorStreetsVisible = (map.getZoom() ?? this.zoom) >= MINOR_STREET_MIN_ZOOM;
+
     this.dataLayer = new google.maps.Data({ map });
-    this.dataLayer.setStyle((feature) => ({
-      strokeColor: feature.getProperty("color") as string,
-      strokeWeight: (feature.getProperty("weight") as number) ?? 3,
-      strokeOpacity: (feature.getProperty("opacity") as number) ?? 0.4,
-      clickable: false,
-      zIndex: 1,
-    }));
+    this.dataLayer.setStyle((feature) => {
+      const isMinor = feature.getProperty("tier") === "minor";
+      const opacity = isMinor && !this.minorStreetsVisible ? 0 : (feature.getProperty("opacity") as number) ?? 0.4;
+      return {
+        strokeColor: feature.getProperty("color") as string,
+        strokeWeight: (feature.getProperty("weight") as number) ?? 3,
+        strokeOpacity: opacity,
+        clickable: false,
+        zIndex: 1,
+      };
+    });
+
+    map.addListener("zoom_changed", () => {
+      const shouldShowMinor = (map.getZoom() ?? this.zoom) >= MINOR_STREET_MIN_ZOOM;
+      if (shouldShowMinor === this.minorStreetsVisible) return;
+      this.minorStreetsVisible = shouldShowMinor;
+      // reasignar la funcion de estilo fuerza a la capa a re-evaluar todas las features
+      const style = this.dataLayer!.getStyle();
+      this.dataLayer!.setStyle(style);
+    });
 
     const grid = this.backend.grid();
     if (grid) this.buildStreetFeatures(grid.edges);
@@ -179,15 +201,15 @@ export class MapComponent {
     const halves: StreetHalf[] = [];
     for (const edge of edges) {
       const [fromHalf, toHalf] = splitPathAtMidpoint(edge.path);
-      halves.push({ id: `${edge.from}->${edge.to}:a`, nodeId: edge.from, path: fromHalf });
-      halves.push({ id: `${edge.from}->${edge.to}:b`, nodeId: edge.to, path: toHalf });
+      halves.push({ id: `${edge.from}->${edge.to}:a`, nodeId: edge.from, path: fromHalf, tier: edge.tier });
+      halves.push({ id: `${edge.from}->${edge.to}:b`, nodeId: edge.to, path: toHalf, tier: edge.tier });
     }
 
     for (const half of halves) {
       if (half.path.length < 2) continue;
       const feature = new google.maps.Data.Feature({
         geometry: new google.maps.Data.LineString(half.path),
-        properties: { color: COLOR_ROJO, weight: 3, opacity: 0.4 },
+        properties: { color: COLOR_ROJO, weight: 3, opacity: 0.4, tier: half.tier },
         id: half.id,
       });
       this.dataLayer.add(feature);
@@ -227,13 +249,15 @@ export class MapComponent {
   }
 }
 
-const DARK_MAP_STYLE: google.maps.MapTypeStyle[] = [
-  { elementType: "geometry", stylers: [{ color: "#1b1f27" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#1b1f27" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#8a93a6" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#2a2f3a" }] },
-  { featureType: "road.arterial", elementType: "geometry", stylers: [{ color: "#31374a" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#12314f" }] },
+const PASTEL_MAP_STYLE: google.maps.MapTypeStyle[] = [
+  { elementType: "geometry", stylers: [{ color: "#eef6f2" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#eef6f2" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#8ba39c" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
+  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#dfeae4" }] },
+  { featureType: "road.arterial", elementType: "geometry", stylers: [{ color: "#e3f0e9" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#cfe3ee" }] },
+  { featureType: "landscape", elementType: "geometry", stylers: [{ color: "#f4f9f6" }] },
   { featureType: "poi", stylers: [{ visibility: "off" }] },
   { featureType: "transit", stylers: [{ visibility: "off" }] },
 ];
