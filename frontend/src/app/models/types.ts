@@ -30,8 +30,6 @@ export interface TrafficLight {
   state: TrafficLightState;
   overridden: boolean;
   overriddenBy: string | null;
-  lastSwitchAt: number;
-  cycleDurationMs: number;
 }
 
 export interface Vehicle {
@@ -59,10 +57,12 @@ export interface DispatchResult {
 
 export interface SimulationState {
   serverTime: number;
-  trafficLights: TrafficLight[];
+  /** Solo los semaforos que cambiaron desde el ultimo tick (no todos). */
+  trafficLightsChanged: TrafficLight[];
   vehicles: Vehicle[];
   activeUrgencias: number;
   syncedTrafficLights: number;
+  totalTrafficLights: number;
 }
 
 export interface UrgenciaEvent {

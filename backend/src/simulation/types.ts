@@ -16,6 +16,8 @@ export interface GraphEdge {
   to: string;
   /** Poligonal real (OSM) de la calle entre ambos nodos, para dibujar el trazado real, no una linea recta. */
   path: LatLng[];
+  /** "major" = avenida/calle principal (siempre visible); "minor" = residencial (solo con zoom cercano). */
+  tier: "major" | "minor";
 }
 
 export interface TrafficLight {
@@ -28,6 +30,14 @@ export interface TrafficLight {
   /** timestamp del ultimo cambio de ciclo automatico */
   lastSwitchAt: number;
   cycleDurationMs: number;
+}
+
+/** Version liviana de TrafficLight para mandar por la red (sin los campos que solo usa el motor). */
+export interface TrafficLightPublic {
+  nodeId: string;
+  state: TrafficLightState;
+  overridden: boolean;
+  overriddenBy: string | null;
 }
 
 export interface Vehicle {
@@ -62,8 +72,10 @@ export interface UrgenciaEvent {
 
 export interface SimulationState {
   serverTime: number;
-  trafficLights: TrafficLight[];
+  /** Solo los semaforos que cambiaron desde el tick anterior (no todos). */
+  trafficLightsChanged: TrafficLightPublic[];
   vehicles: Vehicle[];
   activeUrgencias: number;
   syncedTrafficLights: number;
+  totalTrafficLights: number;
 }

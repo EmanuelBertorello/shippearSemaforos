@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import compression from "compression";
 import http from "http";
 import { Server as SocketIOServer } from "socket.io";
 import { SimulationEngine } from "./simulation/engine";
@@ -14,6 +15,7 @@ const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
 
 const app = express();
 app.use(cors());
+app.use(compression());
 app.use(express.json());
 
 const server = http.createServer(app);
@@ -51,6 +53,8 @@ app.get("/api/addresses", (_req, res) => {
 
 io.on("connection", (socket) => {
   console.log(`[socket] cliente conectado: ${socket.id}`);
+
+  socket.emit("trafficLightsSnapshot", engine.getAllTrafficLightsPublic());
 
   socket.on("forceUrgencia", (vehicleId: string) => {
     const ok = engine.forceUrgencia(vehicleId);

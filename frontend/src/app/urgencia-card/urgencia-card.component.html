@@ -1,0 +1,36 @@
+<mat-card class="urgencia-card" *ngIf="vehicle() as v">
+  <button mat-icon-button class="close" (click)="close()">
+    <mat-icon>close</mat-icon>
+  </button>
+
+  <div class="header">
+    <span class="dot" [class.urgencia]="v.status === 'urgencia'"></span>
+    <div>
+      <div class="title">{{ v.label }}</div>
+      <div class="subtitle">{{ typeLabel[v.type] }}</div>
+    </div>
+  </div>
+
+  <div class="rows">
+    <div class="row">
+      <span class="label">Estado</span>
+      <span class="value">{{ v.status === 'urgencia' ? 'EN URGENCIA' : 'Patrullando' }}</span>
+    </div>
+    <div class="row" *ngIf="destinationLabel()">
+      <span class="label">Destino</span>
+      <span class="value">{{ destinationLabel() }}</span>
+    </div>
+    <div class="row" *ngIf="v.status === 'urgencia'">
+      <span class="label">Tiempo en urgencia</span>
+      <span class="value">{{ elapsedSeconds() }}s</span>
+    </div>
+    <div class="row" *ngIf="v.status === 'urgencia'">
+      <span class="label">Cuadras restantes</span>
+      <span class="value">{{ blocksRemaining() }}</span>
+    </div>
+    <div class="row">
+      <span class="label">Velocidad</span>
+      <span class="value">{{ v.speedKmh | number: '1.0-0' }} km/h</span>
+    </div>
+  </div>
+</mat-card>

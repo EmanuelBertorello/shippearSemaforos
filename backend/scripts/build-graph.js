@@ -11,7 +11,7 @@ for (const el of raw.elements) {
   if (el.type === "node") nodePos.set(el.id, { lat: el.lat, lng: el.lon });
 }
 
-const ways = raw.elements.filter((e) => e.type === "way" && e.tags?.highway && e.tags.highway !== "residential");
+const ways = raw.elements.filter((e) => e.type === "way" && e.tags?.highway);
 
 const refCount = new Map();
 for (const way of ways) {
@@ -35,16 +35,26 @@ function addName(vertexId, name) {
   namesByVertex.set(vertexId, set);
 }
 
+// Calles "principales" (se muestran siempre, incluso con la ciudad entera a
+// la vista) vs "menores" (residenciales: solo se muestran acercando el zoom,
+// igual que hace el propio Google Maps con sus calles de barrio).
+const MAJOR_TYPES = new Set(["primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link"]);
+function tierFor(highway) {
+  return MAJOR_TYPES.has(highway) ? "major" : "minor";
+}
+
 const neighbors = new Map();
 const edgePaths = new Map();
+const edgeTiers = new Map();
 
-function addEdge(fromId, toId, path) {
+function addEdge(fromId, toId, path, tier) {
   if (fromId === toId) return;
   const key = `${fromId}->${toId}`;
   const revKey = `${toId}->${fromId}`;
   if (edgePaths.has(key) || edgePaths.has(revKey)) return;
 
   edgePaths.set(key, path);
+  edgeTiers.set(key, tier);
   const nf = neighbors.get(fromId) ?? new Set();
   nf.add(toId);
   neighbors.set(fromId, nf);
@@ -55,6 +65,7 @@ function addEdge(fromId, toId, path) {
 
 for (const way of ways) {
   const name = way.tags.name || way.tags.ref || null;
+  const tier = tierFor(way.tags.highway);
   let segmentStart = 0;
 
   way.nodes.forEach((id, i) => {
@@ -68,7 +79,7 @@ for (const way of ways) {
     if (vertexIds.has(fromId)) {
       const pathIds = way.nodes.slice(segmentStart, i + 1);
       const path = pathIds.map((nid) => nodePos.get(nid)).filter(Boolean);
-      if (path.length >= 2) addEdge(String(fromId), String(toId), path);
+      if (path.length >= 2) addEdge(String(fromId), String(toId), path, tier);
     }
     segmentStart = i;
   }
@@ -117,7 +128,7 @@ const finalNodes = nodes
 const edges = Array.from(edgePaths.entries())
   .map(([key, path]) => {
     const [from, to] = key.split("->");
-    return { from, to, path };
+    return { from, to, path, tier: edgeTiers.get(key) };
   })
   .filter((e) => keepIds.has(e.from) && keepIds.has(e.to));
 

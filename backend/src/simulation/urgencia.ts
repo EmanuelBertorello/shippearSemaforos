@@ -1,5 +1,6 @@
 import { GraphNode, TrafficLight, UrgenciaEvent, Vehicle } from "./types";
-import { bearingBetween, findPath } from "./grid";
+import { bearingBetween } from "./grid";
+import { findPathAStar } from "./astar";
 import { overrideGreen, releaseAllForVehicle } from "./trafficLights";
 
 export const URGENCIA_SPEED_THRESHOLD_KMH = 40;
@@ -78,8 +79,10 @@ export function startUrgencia(vehicle: Vehicle, nodes: Map<string, GraphNode>, l
 
 /**
  * Despacha un vehiculo (cualquier tipo) hacia una direccion puntual: calcula
- * el camino real mas corto y sincroniza los semaforos sobre ese camino real,
- * en vez de predecir por rumbo. Devuelve false si no hay camino posible.
+ * el camino de MENOR TIEMPO ESTIMADO con A* (no solo menos cuadras),
+ * considerando el estado de transito actual de cada esquina (semaforos en
+ * rojo, esquinas ya tomadas por otra emergencia), y sincroniza los semaforos
+ * reales sobre ese camino. Devuelve false si no hay camino posible.
  */
 export function dispatchToDestination(
   vehicle: Vehicle,
@@ -90,7 +93,7 @@ export function dispatchToDestination(
 ): boolean {
   if (vehicle.status === "urgencia") return false;
 
-  const fullPath = findPath(nodes, vehicle.targetNodeId, destinationNodeId);
+  const fullPath = findPathAStar(nodes, lights, vehicle.targetNodeId, destinationNodeId, URGENCIA_CRUISE_SPEED_KMH, vehicle.id);
   if (!fullPath || fullPath.length === 0) return false;
 
   vehicle.status = "urgencia";

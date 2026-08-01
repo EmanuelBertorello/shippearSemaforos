@@ -5,6 +5,7 @@
   [zoom]="zoom"
   [options]="mapOptions"
   (mapInitialized)="onMapReady($event)"
+  (mapClick)="deselect()"
 >
   <map-marker
     *ngFor="let m of syncedLightMarkers(); trackBy: trackById"
@@ -13,9 +14,16 @@
   ></map-marker>
 
   <map-marker
+    *ngFor="let d of destinationMarkers(); trackBy: trackById"
+    [position]="d.position"
+    [options]="{ icon: d.icon, title: d.title, zIndex: 600 }"
+  ></map-marker>
+
+  <map-marker
     *ngFor="let v of vehicleMarkers(); trackBy: trackById"
     [position]="v.position"
     [options]="{ icon: v.icon, label: v.label, title: v.title, zIndex: 999 }"
+    (mapClick)="selectVehicle(v.id)"
   ></map-marker>
 
   <map-polyline
@@ -24,3 +32,5 @@
     [options]="polylineOptions"
   ></map-polyline>
 </google-map>
+
+<app-urgencia-card></app-urgencia-card>

@@ -2,7 +2,8 @@ import { Component, computed, effect, inject } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { GoogleMapsModule } from "@angular/google-maps";
 import { BackendService } from "../services/backend.service";
-import { trafficLightIcon, vehicleIcon, vehicleLabel } from "./marker-icons";
+import { destinationPinIcon, trafficLightIcon, vehicleIcon, vehicleLabel } from "./marker-icons";
+import { UrgenciaCardComponent } from "../urgencia-card/urgencia-card.component";
 import { GraphEdge, LatLng, TrafficLight } from "../models/types";
 
 interface StreetHalf {
@@ -50,7 +51,7 @@ function splitPathAtMidpoint(path: LatLng[]): [LatLng[], LatLng[]] {
 @Component({
   selector: "app-map",
   standalone: true,
-  imports: [CommonModule, GoogleMapsModule],
+  imports: [CommonModule, GoogleMapsModule, UrgenciaCardComponent],
   templateUrl: "./map.component.html",
   styleUrl: "./map.component.scss",
 })
@@ -69,11 +70,11 @@ export class MapComponent {
 
   // Solo se muestran markers para los semaforos sincronizados por una
   // urgencia (los demas se representan pintando la calle, para que el mapa
-  // no se sature de puntitos con cientos de semaforos).
+  // no se sature de puntitos con miles de semaforos).
   readonly syncedLightMarkers = computed(() => {
     const nodes = this.backend.nodesById();
-    const lights = this.backend.state()?.trafficLights ?? [];
-    return lights
+    const lights = this.backend.trafficLightsById();
+    return Array.from(lights.values())
       .filter((l) => l.overridden)
       .map((light) => {
         const node = nodes.get(light.nodeId);
@@ -92,6 +93,21 @@ export class MapComponent {
       label: vehicleLabel(v.type, v.status),
       title: `${v.label} · ${Math.round(v.speedKmh)} km/h${v.status === "urgencia" ? " · EN URGENCIA" : ""}`,
     }));
+  });
+
+  // Pin en la direccion destino de cada urgencia despachada (mientras dura).
+  readonly destinationMarkers = computed(() => {
+    const nodes = this.backend.nodesById();
+    const vehicles = this.backend.state()?.vehicles ?? [];
+    const icon = destinationPinIcon();
+    return vehicles
+      .filter((v) => v.status === "urgencia" && v.destinationNodeId)
+      .map((v) => {
+        const node = nodes.get(v.destinationNodeId!);
+        if (!node) return null;
+        return { id: `dest-${v.id}`, position: node.position, icon, title: `Destino de ${v.label}` };
+      })
+      .filter((m): m is { id: string; position: LatLng; icon: google.maps.Icon; title: string } => m !== null);
   });
 
   readonly urgenciaPolylines = computed(() => {
@@ -124,8 +140,17 @@ export class MapComponent {
     });
 
     effect(() => {
-      const lights = this.backend.state()?.trafficLights;
-      if (lights) this.updateStreetColors(lights);
+      // al conectar: pintar todo con el snapshot completo
+      const snapshot = this.backend.trafficLightsById();
+      if (snapshot.size > 0 && this.lastColorByNode.size === 0) {
+        this.updateStreetColors(Array.from(snapshot.values()));
+      }
+    });
+
+    effect(() => {
+      // en cada tick: solo repintar lo que cambio
+      const changed = this.backend.state()?.trafficLightsChanged;
+      if (changed && changed.length > 0) this.updateStreetColors(changed);
     });
   }
 
@@ -191,6 +216,14 @@ export class MapComponent {
 
   trackById(_index: number, item: { id: string }): string {
     return item.id;
+  }
+
+  selectVehicle(vehicleId: string): void {
+    this.backend.selectVehicle(vehicleId);
+  }
+
+  deselect(): void {
+    this.backend.selectVehicle(null);
   }
 }
 

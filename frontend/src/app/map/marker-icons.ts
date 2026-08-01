@@ -49,3 +49,16 @@ export function vehicleLabel(type: VehicleType, status: VehicleStatus): google.m
     fontSize: status === "urgencia" ? "20px" : "15px",
   };
 }
+
+/** Pin de destino para el punto de una urgencia despachada. */
+export function destinationPinIcon(): google.maps.Icon {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="38" viewBox="0 0 28 38">
+    <path d="M14 0C6.3 0 0 6.3 0 14c0 10.5 14 24 14 24s14-13.5 14-24C28 6.3 21.7 0 14 0z" fill="#ff1744" stroke="#1b1f27" stroke-width="1.5"/>
+    <circle cx="14" cy="14" r="5.5" fill="#1b1f27"/>
+  </svg>`;
+  return {
+    url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg),
+    scaledSize: new google.maps.Size(28, 38),
+    anchor: new google.maps.Point(14, 38),
+  };
+}

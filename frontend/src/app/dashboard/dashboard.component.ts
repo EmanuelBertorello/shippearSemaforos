@@ -40,14 +40,16 @@ export class DashboardComponent {
   backend = inject(BackendService);
 
   readonly typeLabel = TYPE_LABEL;
-  readonly vehicleTypes: VehicleType[] = ["ambulancia", "policia", "bomberos"];
+  // Solo ambulancias y bomberos se pueden despachar a una urgencia; la
+  // policia sigue patrullando el mapa pero no aparece en este selector.
+  readonly vehicleTypes: VehicleType[] = ["ambulancia", "bomberos"];
 
   readonly vehicles = computed(() => this.backend.state()?.vehicles ?? []);
   readonly ambulancias = computed(() => this.vehicles().filter((v) => v.type === "ambulancia"));
   readonly otros = computed(() => this.vehicles().filter((v) => v.type !== "ambulancia"));
   readonly activeUrgencias = computed(() => this.backend.state()?.activeUrgencias ?? 0);
   readonly syncedTrafficLights = computed(() => this.backend.state()?.syncedTrafficLights ?? 0);
-  readonly totalTrafficLights = computed(() => this.backend.state()?.trafficLights.length ?? 0);
+  readonly totalTrafficLights = computed(() => this.backend.state()?.totalTrafficLights ?? 0);
   readonly history = computed(() => this.backend.history().slice(0, 8));
 
   // --- Cargar urgencia ---

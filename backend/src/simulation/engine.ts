@@ -1,4 +1,4 @@
-import { GraphNode, SimulationState, TrafficLight, UrgenciaEvent, Vehicle, VehicleType } from "./types";
+import { GraphNode, SimulationState, TrafficLight, TrafficLightPublic, UrgenciaEvent, Vehicle, VehicleType } from "./types";
 import { addressLabel, buildGrid } from "./grid";
 import { initTrafficLights, tickTrafficLights } from "./trafficLights";
 import { createFleet, advanceVehicle } from "./vehicles";
@@ -39,6 +39,7 @@ export class SimulationEngine {
   private tracking = new Map<string, UrgenciaTracking>();
   private lastTickAt = Date.now();
   private timer: ReturnType<typeof setInterval> | null = null;
+  private lastLightSignature = new Map<string, string>();
 
   constructor(private history: HistoryStore, private onTick: (state: SimulationState) => void) {
     this.nodes = buildGrid();
@@ -102,6 +103,11 @@ export class SimulationEngine {
     return Array.from(this.nodes.values()).map((node) => ({ nodeId: node.id, label: addressLabel(node) }));
   }
 
+  /** Snapshot completo de semaforos, para inicializar a un cliente que recien se conecta. */
+  getAllTrafficLightsPublic(): TrafficLightPublic[] {
+    return Array.from(this.lights.values()).map(toPublicLight);
+  }
+
   private tick(): void {
     const now = Date.now();
     const dtSeconds = (now - this.lastTickAt) / 1000;
@@ -148,14 +154,29 @@ export class SimulationEngine {
   private buildState(now: number): SimulationState {
     const trafficLights = Array.from(this.lights.values());
     const vehicles = Array.from(this.vehicles.values());
+
+    const trafficLightsChanged: TrafficLightPublic[] = [];
+    for (const light of trafficLights) {
+      const signature = `${light.state}|${light.overridden}|${light.overriddenBy}`;
+      if (this.lastLightSignature.get(light.nodeId) !== signature) {
+        this.lastLightSignature.set(light.nodeId, signature);
+        trafficLightsChanged.push(toPublicLight(light));
+      }
+    }
+
     return {
       serverTime: now,
-      trafficLights,
+      trafficLightsChanged,
       vehicles,
       activeUrgencias: vehicles.filter((v) => v.status === "urgencia").length,
       syncedTrafficLights: trafficLights.filter((l) => l.overridden).length,
+      totalTrafficLights: trafficLights.length,
     };
   }
+}
+
+function toPublicLight(light: TrafficLight): TrafficLightPublic {
+  return { nodeId: light.nodeId, state: light.state, overridden: light.overridden, overriddenBy: light.overriddenBy };
 }
 
 export { URGENCIA_SPEED_THRESHOLD_KMH };

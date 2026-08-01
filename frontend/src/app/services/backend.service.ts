@@ -2,7 +2,17 @@ import { Injectable, computed, signal } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { io, Socket } from "socket.io-client";
 import { environment } from "../../environments/environment";
-import { DispatchResult, GraphNode, GridResponse, LatLng, SimulationState, UrgenciaEvent, Vehicle, VehicleType } from "../models/types";
+import {
+  DispatchResult,
+  GraphNode,
+  GridResponse,
+  LatLng,
+  SimulationState,
+  TrafficLight,
+  UrgenciaEvent,
+  Vehicle,
+  VehicleType,
+} from "../models/types";
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -21,6 +31,17 @@ export class BackendService {
   readonly state = signal<SimulationState | null>(null);
   readonly history = signal<UrgenciaEvent[]>([]);
   readonly lastDispatchResult = signal<DispatchResult | null>(null);
+
+  /** Vehiculo seleccionado (click en el mapa o en la lista) para mostrar su card de urgencia. */
+  readonly selectedVehicleId = signal<string | null>(null);
+  readonly selectedVehicle = computed(() => {
+    const id = this.selectedVehicleId();
+    if (!id) return null;
+    return this.state()?.vehicles.find((v) => v.id === id) ?? null;
+  });
+
+  /** Mapa completo de semaforos, reconstruido a partir del snapshot inicial + deltas por tick. */
+  readonly trafficLightsById = signal<Map<string, TrafficLight>>(new Map());
 
   /** Posiciones de vehiculos interpoladas cuadro a cuadro para un movimiento fluido (no a saltos por tick). */
   readonly renderedVehicles = signal<Vehicle[]>([]);
@@ -45,6 +66,9 @@ export class BackendService {
   constructor(private http: HttpClient) {
     this.socket.on("connect", () => this.connected.set(true));
     this.socket.on("disconnect", () => this.connected.set(false));
+    this.socket.on("trafficLightsSnapshot", (lights: TrafficLight[]) => {
+      this.trafficLightsById.set(new Map(lights.map((l) => [l.nodeId, l])));
+    });
     this.socket.on("simulationState", (state: SimulationState) => this.onSimulationState(state));
     this.socket.on("dispatchVehicleResult", (result: DispatchResult) => this.lastDispatchResult.set(result));
 
@@ -63,12 +87,22 @@ export class BackendService {
     this.socket.emit("dispatchVehicle", { vehicleType, destinationNodeId });
   }
 
+  selectVehicle(vehicleId: string | null): void {
+    this.selectedVehicleId.set(vehicleId);
+  }
+
   refreshHistory(): void {
     this.http.get<UrgenciaEvent[]>(`${environment.apiUrl}/api/history`).subscribe((events) => this.history.set(events));
   }
 
   private onSimulationState(state: SimulationState): void {
     this.state.set(state);
+
+    if (state.trafficLightsChanged.length > 0) {
+      const merged = new Map(this.trafficLightsById());
+      for (const light of state.trafficLightsChanged) merged.set(light.nodeId, light);
+      this.trafficLightsById.set(merged);
+    }
 
     const now = performance.now();
     this.tickDurationMs = this.lastTickAt ? Math.max(now - this.lastTickAt, 50) : 200;
